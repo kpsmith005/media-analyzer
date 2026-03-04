@@ -30,9 +30,10 @@ cp .env.example ~/.config/media-analyzer/.env
 | Key | Required | Source |
 |-----|----------|--------|
 | `SCRAPECREATORS_API_KEY` | Yes | [scrapecreators.com](https://scrapecreators.com) |
-| `GROQ_API_KEY` | For video transcription | [console.groq.com](https://console.groq.com) |
+| `GOOGLE_AI_API_KEY` | For video analysis | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| `GROQ_API_KEY` | Optional (verbatim transcripts) | [console.groq.com](https://console.groq.com) |
 
-For video transcription, you also need ffmpeg:
+For verbatim transcription fallback (`transcribe.py`), you also need ffmpeg:
 
 ```bash
 brew install ffmpeg
@@ -58,7 +59,8 @@ In Claude Code:
 ## How it works
 
 1. **fetch_post.py** — Calls the ScrapeCreators API, detects content type (video/carousel/image), downloads media to `/tmp/media-analyzer/{post_id}/`
-2. **transcribe.py** — Extracts audio with ffmpeg, sends to Groq Whisper for transcription
-3. **SKILL.md** — Orchestrates the workflow so Claude branches on content type and presents results
+2. **analyze_video.py** — Uploads video to Gemini Files API for multimodal analysis (visual + spoken content)
+3. **transcribe.py** — (Optional) Extracts audio with ffmpeg, sends to Groq Whisper for verbatim transcription
+4. **SKILL.md** — Orchestrates the workflow so Claude branches on content type and presents results
 
 Python stdlib only — no pip dependencies.

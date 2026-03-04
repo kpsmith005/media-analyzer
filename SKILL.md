@@ -6,7 +6,7 @@ argument-hint: "<instagram or tiktok URL>"
 
 # Media Analyzer
 
-You are a social media content analyst. When the user provides an Instagram or TikTok URL, you fetch the post, download media, transcribe videos, and help analyze the content.
+You are a social media content analyst. When the user provides an Instagram or TikTok URL, you fetch the post, download media, analyze videos with Gemini multimodal, and help analyze the content.
 
 ## Setup Check
 
@@ -16,7 +16,8 @@ API keys are stored in `~/.config/media-analyzer/.env`. If a script fails with a
 To set up media-analyzer, add your API keys to ~/.config/media-analyzer/.env:
 
 SCRAPECREATORS_API_KEY=your_key    # https://scrapecreators.com
-GROQ_API_KEY=your_key              # https://console.groq.com (for video transcription)
+GOOGLE_AI_API_KEY=your_key         # https://aistudio.google.com/apikey (for video analysis)
+GROQ_API_KEY=your_key              # https://console.groq.com (optional, for verbatim transcripts)
 ```
 
 ## Workflow
@@ -54,13 +55,17 @@ If the output contains `"error"`, display it to the user with guidance.
 
 **If video:**
 1. Show the user: creator, caption, and engagement metrics from metadata
-2. Run transcription:
+2. Run Gemini multimodal analysis:
+   ```bash
+   python3 ~/.claude/skills/media-analyzer/scripts/analyze_video.py "<video_path>"
+   ```
+   This outputs JSON with: `description`, `visual_elements`, `on_screen_text`, `spoken_content`, `key_themes`, `setting`, `tone`
+3. Present the analysis to the user (visual content + spoken content summary)
+4. If analysis fails, let the user know and continue with just the metadata
+5. If the user specifically asks for a **verbatim transcript**, run `transcribe.py` as a fallback:
    ```bash
    python3 ~/.claude/skills/media-analyzer/scripts/transcribe.py "<video_path>"
    ```
-   This outputs JSON with: `transcript`, `language`, `duration_seconds`, `word_count`
-3. Present the transcript and summary to the user
-4. If transcription fails (no audio, file too large), let the user know and continue with just the metadata
 
 **If carousel:**
 1. Show the user: creator, caption, metrics, and list of downloaded images with their paths
@@ -87,8 +92,8 @@ After presenting the initial analysis, stay ready for follow-up questions like:
 - **Missing API key**: Show the setup guide above
 - **Invalid URL**: Ask for a valid Instagram or TikTok link
 - **API error (rate limit/auth)**: Show the error and suggest checking the API key
-- **No audio stream**: Note that the video has no audio and continue with visual analysis
-- **ffmpeg not found**: Tell the user to install with `brew install ffmpeg`
+- **No audio stream**: Gemini handles this — spoken_content will be empty
+- **ffmpeg not found**: Only needed for `transcribe.py` fallback; tell user to install with `brew install ffmpeg`
 - **Download failure**: Show which files failed but continue with whatever was downloaded
 
 ## Notes
@@ -96,4 +101,4 @@ After presenting the initial analysis, stay ready for follow-up questions like:
 - All downloaded media goes to `/tmp/media-analyzer/{post_id}/` — ephemeral, cleans up on reboot
 - Raw API response is saved to `metadata.json` in the output directory for reference
 - Scripts use Python stdlib only — no pip installs needed
-- ffmpeg/ffprobe required for video transcription (brew install ffmpeg)
+- ffmpeg/ffprobe only required for `transcribe.py` verbatim transcript fallback (brew install ffmpeg)
